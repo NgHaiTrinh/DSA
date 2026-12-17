@@ -4,11 +4,6 @@
 #include "Models.h"
 #include <string>
 
-// Thanh vien 4: Danh sach "vua duoc kham" (RecentList)
-// Cau truc: Danh sach lien ket doi (Doubly Linked List) + Bang bam noi bo (Separate Chaining)
-// - Gioi han toi da `capacity` benh nhan (mac dinh 50).
-// - recordVisited(Patient*): O(1) ky vong nho tra cuu nhanh theo maBN + cat/noi con tro DLL.
-// - getRecent(int k): O(min(k, size)) duyet tu dau (moi nhat) ve sau.
 
 class RecentList {
 private:
