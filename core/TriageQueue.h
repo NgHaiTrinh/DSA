@@ -240,29 +240,35 @@ struct TriageQueue
         return true;
     }
 
-    // Cap nhat muc do khan cap (1..5) truc tiep tai heapIndex, khong xoa di them lai
+    // Cap nhat muc do khan cap (1..5) cho benh nhan p va can lai vi tri trong heap
     bool updatePriority(Patient *p, int newLevel)
+    // Kiem tra con tro rong hoac muc do khan cap nam ngoai vung hop le 1..5
     {
         if (p == nullptr || newLevel < 1 || newLevel > 5)
         {
             return false;
         }
 
+        // Lay vi tri hien tai cua benh nhan trong mang heap
+        int idx = p->heapIndex;
+
+        // Chi cap nhat khi benh nhan thuc su dang nam dung vi tri trong heap
+        if (idx < 1 || idx > size || heapArr[idx] != p)
+        {
+            return false;
+        }
+        // Luu muc cu de biet can day len hay day xuong
         int oldLevel = p->mucDoKhanCap;
         p->mucDoKhanCap = newLevel;
 
-        // Neu benh nhan dang nam trong heap thi can lai vi tri tai dung heapIndex
-        int idx = p->heapIndex;
-        if (idx >= 1 && idx <= size && heapArr[idx] == p)
+        // Muc moi cao hon muc cu -> day len tren; thap hon -> day xuong duoi
+        if (newLevel > oldLevel)
         {
-            if (newLevel > oldLevel)
-            {
-                heapifyUp(idx);
-            }
-            else if (newLevel < oldLevel)
-            {
-                heapifyDown(idx);
-            }
+            heapifyUp(idx);
+        }
+        else if (newLevel < oldLevel)
+        {
+            heapifyDown(idx);
         }
 
         return true;
