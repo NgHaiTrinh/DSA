@@ -83,7 +83,7 @@ public:
     }
 
     void resize(int newCapacity) {
-        if (newCapacity <= 0) return;
+        if (newCapacity <= 0 || newCapacity < Size) return;
 
         std::vector<std::vector<std::pair<std::string, Patient*>>> oldBuckets;
         oldBuckets.swap(buckets);
