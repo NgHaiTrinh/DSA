@@ -4,6 +4,11 @@
 #include "Models.h"
 #include <string>
 
+// Thanh vien 4: Danh sach "vua duoc kham" (RecentList)
+// Cau truc: Danh sach lien ket doi (Doubly Linked List) + Bang bam noi bo (Separate Chaining)
+// - Gioi han toi da `capacity` benh nhan (mac dinh 50).
+// - recordVisited(Patient*): O(1) ky vong nho tra cuu nhanh theo maBN + cat/noi con tro DLL.
+// - getRecent(int k): O(min(k, size)) duyet tu dau (moi nhat) ve sau.
 
 class RecentList {
 private:
@@ -21,8 +26,7 @@ private:
         HashEntry* next;
 
         HashEntry(const std::string& k, Node* n, HashEntry* nxt = nullptr)
-            : key(k), node(n), next(nxt) {
-        }
+            : key(k), node(n), next(nxt) {}
     };
 
     static const int BUCKET_COUNT = 131; // So nguyen to > 2 * 50 de he so tai < 0.4
@@ -66,8 +70,7 @@ private:
             if (cur->key == maBN) {
                 if (prev == nullptr) {
                     buckets[idx] = cur->next;
-                }
-                else {
+                } else {
                     prev->next = cur->next;
                 }
                 delete cur;
@@ -82,14 +85,12 @@ private:
         if (node == nullptr) return;
         if (node->prev != nullptr) {
             node->prev->next = node->next;
-        }
-        else {
+        } else {
             head = node->next;
         }
         if (node->next != nullptr) {
             node->next->prev = node->prev;
-        }
-        else {
+        } else {
             tail = node->prev;
         }
         node->prev = nullptr;
@@ -101,8 +102,7 @@ private:
         node->next = head;
         if (head != nullptr) {
             head->prev = node;
-        }
-        else {
+        } else {
             tail = node;
         }
         head = node;
