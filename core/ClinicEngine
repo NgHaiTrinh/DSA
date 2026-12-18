@@ -1,11 +1,15 @@
 #ifndef CORE_CLINIC_ENGINE_H
 #define CORE_CLINIC_ENGINE_H
 
-#include "core/Models.h"
-#include "core/RecentList.h"
+#include "Models.h"
+#include "RecentList.h"
 #include <string>
 
-
+// LUU Y: Day la ban giao dien (Stub/Mock) cua ClinicEngine de Thanh vien 4
+// bien dich va chay thu giao dien ConsoleMenu + RecentList doc lap (khong dung std::vector).
+// Khi ghep nhom (ngay 19-20/12), Thanh vien 1 se thay bang ClinicEngine that
+// tich hop HashTable (TV1), AppointmentIndex (TV2), TriageQueue (TV3),
+// RecentList (TV4) va CsvStorage (TV2).
 
 class ClinicEngine {
 private:
@@ -18,7 +22,7 @@ private:
 
     void growPatientsArray() {
         int newCap = (patientCapacity == 0) ? 16 : patientCapacity * 2;
-        Patient** newArr = new Patient * [newCap];
+        Patient** newArr = new Patient*[newCap];
         for (int i = 0; i < patientCount; ++i) {
             newArr[i] = allPatients[i];
         }
@@ -30,12 +34,11 @@ private:
 public:
     explicit ClinicEngine(int maxQueue = 100)
         : allPatients(nullptr),
-        patientCount(0),
-        patientCapacity(0),
-        currentPatient(nullptr),
-        recentList(50),
-        maxQueueLimit(maxQueue) {
-    }
+          patientCount(0),
+          patientCapacity(0),
+          currentPatient(nullptr),
+          recentList(50),
+          maxQueueLimit(maxQueue) {}
 
     ~ClinicEngine() {
         for (int i = 0; i < patientCount; ++i) {
@@ -71,7 +74,15 @@ public:
         if (patientCount >= patientCapacity) {
             growPatientsArray();
         }
-        allPatients[patientCount++] = new Patient(id, hoTen, mucDoKhanCap, thoiDiem);
+        Patient* p = new Patient();
+        p->maBN = id;
+        p->hoTen = hoTen;
+        p->mucDoKhanCap = mucDoKhanCap;
+        p->thoiDiemDangKy = thoiDiem;
+        p->trangThai = CHO_KHAM;
+        p->isPriority = false;
+        p->heapIndex = -1;
+        allPatients[patientCount++] = p;
         return true;
     }
 
@@ -108,16 +119,13 @@ public:
             if (p->trangThai != CHO_KHAM) continue;
             if (best == nullptr) {
                 best = p;
-            }
-            else {
+            } else {
                 bool better = false;
                 if (p->isPriority != best->isPriority) {
                     better = p->isPriority;
-                }
-                else if (p->mucDoKhanCap != best->mucDoKhanCap) {
+                } else if (p->mucDoKhanCap != best->mucDoKhanCap) {
                     better = p->mucDoKhanCap > best->mucDoKhanCap;
-                }
-                else {
+                } else {
                     better = p->thoiDiemDangKy < best->thoiDiemDangKy;
                 }
                 if (better) best = p;
@@ -160,7 +168,8 @@ public:
         int count = 0;
         for (int i = 0; i < patientCount && count < bufferCapacity; ++i) {
             Patient* p = allPatients[i];
-            if (fromDate <= p->thoiDiemDangKy && p->thoiDiemDangKy <= toDate) {
+            // Chi dung operator< cua Models.h: fromDate <= d && d <= toDate
+            if (!(p->thoiDiemDangKy < fromDate) && !(toDate < p->thoiDiemDangKy)) {
                 // Chen tang dan theo thoiDiemDangKy (insertion sort tai cho)
                 int pos = count;
                 while (pos > 0 && p->thoiDiemDangKy < outBuffer[pos - 1]->thoiDiemDangKy) {
@@ -197,4 +206,3 @@ public:
 };
 
 #endif // CORE_CLINIC_ENGINE_H
-
