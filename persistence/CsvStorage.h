@@ -2,7 +2,6 @@
 #define CSV_STORAGE_H
 
 #include <fstream>
-#include <iostream>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -20,20 +19,22 @@ inline std::string enumToString(TrangThai tt) {
     }
 }
 
-inline TrangThai stringToEnum(const std::string& s) {
-    if (s == "CHO_KHAM")  return CHO_KHAM;
-    if (s == "TAM_HOAN")  return TAM_HOAN;
-    if (s == "DANG_KHAM") return DANG_KHAM;
-    if (s == "DA_KHAM")   return DA_KHAM;
-    return CHO_KHAM;
+inline bool tryParseEnum(const std::string& s, TrangThai& out) {
+    if (s == "CHO_KHAM")  { out = CHO_KHAM;  return true; }
+    if (s == "TAM_HOAN")  { out = TAM_HOAN;  return true; }
+    if (s == "DANG_KHAM") { out = DANG_KHAM; return true; }
+    if (s == "DA_KHAM")   { out = DA_KHAM;   return true; }
+    return false;
 }
 
-inline void saveToCSV(const std::string& filename, const std::vector<Patient>& patients) {
+inline bool saveToCSV(const std::string& filename, const std::vector<Patient>& patients) {
     std::ofstream outFile(filename);
     if (!outFile.is_open()) {
-        std::cout << "Loi: Khong mo duoc file de ghi!\n";
-        return;
+        return false;
     }
+
+    // Ghi dong tieu de de file CSV de doc va dong bo
+    outFile << "maBN,hoTen,mucDoKhanCap,nam,thang,ngay,gio,phut,trangThai,isPriority\n";
 
     for (const auto& p : patients) {
         outFile << p.maBN << ","
@@ -47,55 +48,83 @@ inline void saveToCSV(const std::string& filename, const std::vector<Patient>& p
                 << enumToString(p.trangThai) << ","
                 << (p.isPriority ? 1 : 0) << "\n";
     }
-    outFile.close();
+
+    outFile.flush();
+    return outFile.good();
 }
 
-inline std::vector<Patient> loadFromCSV(const std::string& filename) {
-    std::vector<Patient> patients;
+inline bool loadFromCSV(const std::string& filename,
+                        std::vector<Patient>& outPatients,
+                        int& skippedLines) {
+    outPatients.clear();
+    skippedLines = 0;
+
     std::ifstream inFile(filename);
     if (!inFile.is_open()) {
-        std::cout << "Loi: Khong mo duoc file de doc!\n";
-        return patients;
+        return false;
     }
 
     std::string line;
+    bool isFirstLine = true;
+
     while (std::getline(inFile, line)) {
+        // Bo ky tu '\r' neu file CSV duoc tao tren Windows
+        if (!line.empty() && line.back() == '\r') {
+            line.pop_back();
+        }
+        if (line.empty()) {
+            continue;
+        }
+
+        // Bo qua dong tieu de (header) o dong dau tien
+        if (isFirstLine) {
+            isFirstLine = false;
+            if (line.rfind("maBN,", 0) == 0) {
+                continue;
+            }
+        }
+
+        std::vector<std::string> cols;
         std::stringstream ss(line);
         std::string token;
-        Patient p;
+        while (std::getline(ss, token, ',')) {
+            cols.push_back(token);
+        }
 
-        std::getline(ss, p.maBN, ',');
-        std::getline(ss, p.hoTen, ',');
+        if (cols.size() != 10) {
+            ++skippedLines;
+            continue;
+        }
 
-        std::getline(ss, token, ',');
-        p.mucDoKhanCap = std::stoi(token);
+        try {
+            Patient p;
+            p.maBN = cols[0];
+            p.hoTen = cols[1];
+            p.mucDoKhanCap = std::stoi(cols[2]);
+            p.thoiDiemDangKy.nam = std::stoi(cols[3]);
+            p.thoiDiemDangKy.thang = std::stoi(cols[4]);
+            p.thoiDiemDangKy.ngay = std::stoi(cols[5]);
+            p.thoiDiemDangKy.gio = std::stoi(cols[6]);
+            p.thoiDiemDangKy.phut = std::stoi(cols[7]);
 
-        std::getline(ss, token, ',');
-        p.thoiDiemDangKy.nam = std::stoi(token);
+            TrangThai parsedStatus;
+            if (!tryParseEnum(cols[8], parsedStatus)) {
+                ++skippedLines;
+                continue;
+            }
+            p.trangThai = parsedStatus;
 
-        std::getline(ss, token, ',');
-        p.thoiDiemDangKy.thang = std::stoi(token);
+            int priorityFlag = std::stoi(cols[9]);
+            p.isPriority = (priorityFlag != 0);
+            p.heapIndex = -1;
 
-        std::getline(ss, token, ',');
-        p.thoiDiemDangKy.ngay = std::stoi(token);
-
-        std::getline(ss, token, ',');
-        p.thoiDiemDangKy.gio = std::stoi(token);
-
-        std::getline(ss, token, ',');
-        p.thoiDiemDangKy.phut = std::stoi(token);
-
-        std::getline(ss, token, ',');
-        p.trangThai = stringToEnum(token);
-
-        std::getline(ss, token, ',');
-        p.isPriority = (std::stoi(token) != 0);
-
-        patients.push_back(p);
+            outPatients.push_back(p);
+        } catch (...) {
+            ++skippedLines;
+        }
     }
 
-    inFile.close();
-    return patients;
+    return true;
 }
 
 } // namespace CsvStorage
