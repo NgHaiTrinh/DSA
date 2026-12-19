@@ -4,16 +4,17 @@
 
 #include <string>
 #include <vector>
-#include <fstream>
-#include <sstream>
-#include <iostream>
 #include "Models.h"
 #include "HashTable.h"
 #include "AppointmentIndex.h"
 #include "TriageQueue.h"
 #include "RecentList.h"
 
+class CsvStorage;
+
 class ClinicEngine {
+    friend class CsvStorage;
+
 private:
     HashTable bangBam;
     AppointmentIndex chiMucLichHen;
@@ -24,43 +25,6 @@ private:
     Patient* benhNhanDangKham = nullptr;
 
     static constexpr int MAX_QUEUE_LIMIT = 10000;
-
-    static std::string enumToString(TrangThai tt) {
-        switch (tt) {
-            case CHO_KHAM: return "CHO_KHAM";
-            case TAM_HOAN: return "TAM_HOAN";
-            case DANG_KHAM: return "DANG_KHAM";
-            case DA_KHAM: return "DA_KHAM";
-            default: return "";
-        }
-    }
-
-    static bool isValidStatus(TrangThai tt) {
-        return tt == CHO_KHAM ||
-               tt == TAM_HOAN ||
-               tt == DANG_KHAM ||
-               tt == DA_KHAM;
-    }
-
-    static bool stringToEnum(const std::string& s, TrangThai& result) {
-        if (s == "CHO_KHAM") result = CHO_KHAM;
-        else if (s == "TAM_HOAN") result = TAM_HOAN;
-        else if (s == "DANG_KHAM") result = DANG_KHAM;
-        else if (s == "DA_KHAM") result = DA_KHAM;
-        else return false;
-
-        return true;
-    }
-
-    static bool parseInt(const std::string& s, int& value) {
-        std::stringstream ss(s);
-        char extra;
-
-        if (!(ss >> value)) return false;
-        if (ss >> extra) return false;
-
-        return true;
-    }
 
     static bool isLeapYear(int year) {
         return (year % 4 == 0 && year % 100 != 0) ||
@@ -86,6 +50,13 @@ private:
 
         return d.ngay >= 1 &&
                d.ngay <= daysInMonth[d.thang];
+    }
+
+    static bool isValidStatus(TrangThai tt) {
+        return tt == CHO_KHAM ||
+               tt == TAM_HOAN ||
+               tt == DANG_KHAM ||
+               tt == DA_KHAM;
     }
 
     bool themBenhNhanVaoHeThong(Patient* p) {
@@ -241,7 +212,8 @@ public:
 
         for (std::size_t i = 0; i < danhSachHoSo.size(); ++i) {
             if (danhSachHoSo[i] == p) {
-                danhSachHoSo.erase(danhSachHoSo.begin() + i);
+                danhSachHoSo[i] = danhSachHoSo.back();
+                danhSachHoSo.pop_back();
                 break;
             }
         }
@@ -413,128 +385,6 @@ public:
     int soBenhNhanVuaKham() const {
         return recentCount();
     }
-
-    // Luu du lieu CSV
-    bool saveToFile(const std::string& filename) const {
-        std::ofstream outFile(filename);
-
-        if (!outFile.is_open()) return false;
-
-        for (Patient* p : danhSachHoSo) {
-            if (p == nullptr) continue;
-
-            outFile << p->maBN << ","
-                    << p->hoTen << ","
-                    << p->mucDoKhanCap << ","
-                    << p->thoiDiemDangKy.nam << ","
-                    << p->thoiDiemDangKy.thang << ","
-                    << p->thoiDiemDangKy.ngay << ","
-                    << p->thoiDiemDangKy.gio << ","
-                    << p->thoiDiemDangKy.phut << ","
-                    << enumToString(p->trangThai) << ","
-                    << (p->isPriority ? 1 : 0) << "\n";
-        }
-
-        return outFile.good();
-    }
-
-    // Doc du lieu CSV
-    bool loadFromFile(const std::string& filename) {
-        std::ifstream inFile(filename);
-
-        if (!inFile.is_open()) return false;
-        if (!danhSachHoSo.empty()) return false;
-
-        std::string line;
-
-        while (std::getline(inFile, line)) {
-            if (line.empty()) continue;
-
-            std::stringstream ss(line);
-            std::string token;
-            Patient* p = new Patient;
-
-            try {
-                int value;
-
-                if (!std::getline(ss, p->maBN, ',') ||
-                    !std::getline(ss, p->hoTen, ',') ||
-                    !std::getline(ss, token, ',')) {
-                    delete p;
-                    continue;
-                }
-
-                if (!parseInt(token, p->mucDoKhanCap)) {
-                    delete p;
-                    continue;
-                }
-
-                if (!std::getline(ss, token, ',') ||
-                    !parseInt(token, p->thoiDiemDangKy.nam)) {
-                    delete p;
-                    continue;
-                }
-
-                if (!std::getline(ss, token, ',') ||
-                    !parseInt(token, p->thoiDiemDangKy.thang)) {
-                    delete p;
-                    continue;
-                }
-
-                if (!std::getline(ss, token, ',') ||
-                    !parseInt(token, p->thoiDiemDangKy.ngay)) {
-                    delete p;
-                    continue;
-                }
-
-                if (!std::getline(ss, token, ',') ||
-                    !parseInt(token, p->thoiDiemDangKy.gio)) {
-                    delete p;
-                    continue;
-                }
-
-                if (!std::getline(ss, token, ',') ||
-                    !parseInt(token, p->thoiDiemDangKy.phut)) {
-                    delete p;
-                    continue;
-                }
-
-                if (!std::getline(ss, token, ',') ||
-                    !stringToEnum(token, p->trangThai)) {
-                    delete p;
-                    continue;
-                }
-
-                if (!std::getline(ss, token, ',') ||
-                    !parseInt(token, value) ||
-                    (value != 0 && value != 1)) {
-                    delete p;
-                    continue;
-                }
-
-                p->isPriority = (value == 1);
-
-                if (!isValidDate(p->thoiDiemDangKy) ||
-                    p->maBN.empty() ||
-                    p->hoTen.empty() ||
-                    p->mucDoKhanCap < 1 ||
-                    p->mucDoKhanCap > 5) {
-                    delete p;
-                    continue;
-                }
-
-                if (!themBenhNhanVaoHeThong(p)) {
-                    delete p;
-                }
-            }
-            catch (...) {
-                delete p;
-            }
-        }
-
-        return inFile.eof() && !inFile.bad();
-    }
 };
 
 #endif
-
