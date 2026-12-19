@@ -3,14 +3,13 @@
 
 #include "../core/ClinicEngine.h"
 #include "../core/Models.h"
+#include "../persistence/CsvStorage.h"
 #include <iomanip>
 #include <iostream>
 #include <limits>
 #include <sstream>
 #include <string>
 
-// Thanh vien 4: Tang Presentation (Giao dien Console)
-// Tach sach moi thao tac cin/cout khoi tang Core (Date, Patient, RecentList...).
 
 class ConsoleMenu {
 private:
@@ -135,14 +134,15 @@ private:
         std::cout << " 2. Tra cuu ho so theo ma BN\n";
         std::cout << " 3. Kiem tra tinh trang qua tai\n";
         std::cout << " 4. Goi benh nhan tiep theo (Triage)\n";
-        std::cout << " 5. Huy luot kham\n";
-        std::cout << " 6. Tam hoan benh nhan dang kham\n";
-        std::cout << " 7. Tiep tuc kham (benh nhan tam hoan)\n";
-        std::cout << " 8. Cap nhat muc do khan cap (1-5)\n";
-        std::cout << " 9. Loc lich hen theo khung gio\n";
-        std::cout << "10. Xem danh sach vua duoc kham (gan day)\n";
-        std::cout << "11. Hien thi toan bo ho so\n";
-        std::cout << "12. Luu du lieu ra CSV\n";
+        std::cout << " 5. Hoan tat kham (Ghi nhan da kham)\n";
+        std::cout << " 6. Huy luot kham\n";
+        std::cout << " 7. Tam hoan benh nhan dang kham\n";
+        std::cout << " 8. Tiep tuc kham (benh nhan tam hoan)\n";
+        std::cout << " 9. Cap nhat muc do khan cap (1-5)\n";
+        std::cout << "10. Loc lich hen theo khung gio\n";
+        std::cout << "11. Xem danh sach vua duoc kham (gan day)\n";
+        std::cout << "12. Hien thi toan bo ho so\n";
+        std::cout << "13. Luu du lieu ra CSV\n";
         std::cout << " 0. Luu du lieu va Thoat\n";
         std::cout << "==========================================\n";
     }
@@ -187,12 +187,32 @@ private:
     }
 
     void handleCallNext() {
+        if (engine.getCurrentPatient() != nullptr) {
+            std::cout << "CANH BAO: Benh nhan '" << engine.getCurrentPatient()->maBN
+                      << "' van dang kham! Hay Hoan tat kham (5) hoac Tam hoan (7) truoc.\n";
+            return;
+        }
         Patient* p = engine.goiBNTiepTheo();
         if (p != nullptr) {
             std::cout << "Benh nhan duoc goi vao kham:\n";
             printPatient(p);
         } else {
             std::cout << "Hang cho hien dang rong!\n";
+        }
+    }
+
+    void handleFinishExam() {
+        Patient* cur = engine.getCurrentPatient();
+        std::string id;
+        if (cur != nullptr) {
+            id = cur->maBN;
+        } else {
+            id = readNonEmptyString("Nhap ma BN can ghi nhan da kham: ");
+        }
+        if (engine.ghiNhanDaKham(id)) {
+            std::cout << "Da ghi nhan benh nhan '" << id << "' hoan tat kham (da them vao danh sach vua kham).\n";
+        } else {
+            std::cout << "Khong the ghi nhan da kham (khong tim thay hoac trang thai khong hop le).\n";
         }
     }
 
@@ -289,10 +309,10 @@ private:
         if (engine.getCurrentPatient() != nullptr) {
             std::cout << "CANH BAO: Van con benh nhan dang kham ("
                       << engine.getCurrentPatient()->maBN
-                      << "). Hay Tam Hoan (6) hoac goi xong truoc khi luu!\n";
+                      << "). Hay Hoan tat kham (5) hoac Tam Hoan (7) truoc khi luu!\n";
             return false;
         }
-        if (engine.saveToFile(dataFilename)) {
+        if (CsvStorage::saveToCSV(engine, dataFilename)) {
             std::cout << "Luu du lieu vao '" << dataFilename << "' thanh cong!\n";
             return true;
         }
@@ -318,27 +338,28 @@ public:
 
     void run() {
         std::cout << "Dang khoi tao he thong phong kham...\n";
-        if (engine.loadFromFile(dataFilename)) {
+        if (CsvStorage::loadFromCSV(engine, dataFilename)) {
             std::cout << "Khoi tao du lieu tu '" << dataFilename << "' hoan tat.\n";
         }
 
         while (true) {
             showMenuHeader();
-            int choice = readInt("Chon chuc nang (0-12): ", 0, 12);
+            int choice = readInt("Chon chuc nang (0-13): ", 0, 13);
 
             switch (choice) {
                 case 1:  handleRegister(); break;
                 case 2:  handleLookup(); break;
                 case 3:  handleCheckOverload(); break;
                 case 4:  handleCallNext(); break;
-                case 5:  handleCancel(); break;
-                case 6:  handlePause(); break;
-                case 7:  handleResume(); break;
-                case 8:  handleUpdateUrgency(); break;
-                case 9:  handleRangeFilter(); break;
-                case 10: handleShowRecent(); break;
-                case 11: handleShowAll(); break;
-                case 12: handleSave(); break;
+                case 5:  handleFinishExam(); break;
+                case 6:  handleCancel(); break;
+                case 7:  handlePause(); break;
+                case 8:  handleResume(); break;
+                case 9:  handleUpdateUrgency(); break;
+                case 10: handleRangeFilter(); break;
+                case 11: handleShowRecent(); break;
+                case 12: handleShowAll(); break;
+                case 13: handleSave(); break;
                 case 0:
                     if (handleSave()) {
                         std::cout << "Tam biet!\n";
