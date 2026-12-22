@@ -39,6 +39,15 @@ vector<Patient> generatePatients(int n) {
     }
     return patients;
 }
+string trangThaiToString(TrangThai t) {
+    switch (t) {
+        case CHO_KHAM:  return "CHO_KHAM";
+        case TAM_HOAN:  return "TAM_HOAN";
+        case DANG_KHAM: return "DANG_KHAM";
+        case DA_KHAM:   return "DA_KHAM";
+        default:        return "CHO_KHAM";
+    }
+}
 
 void savePatientsToCSV(const string& filename, const vector<Patient>& patients) {
     ofstream out(filename);
@@ -58,7 +67,7 @@ void savePatientsToCSV(const string& filename, const vector<Patient>& patients) 
             << p.thoiDiemDangKy.ngay << ","
             << p.thoiDiemDangKy.gio << ","
             << p.thoiDiemDangKy.phut << ","
-            << static_cast<int>(p.trangThai) << ","
+            << trangThaiToString(p.trangThai) << ","
             << p.isPriority << "\n";
     }
     out.close();

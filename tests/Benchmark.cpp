@@ -25,6 +25,17 @@ Date makeDate(int year, int month, int day) {
     return d;
 }
 
+TrangThai parseTrangThai(const string& s) {
+    if (s == "TAM_HOAN") return TAM_HOAN;
+    if (s == "DANG_KHAM") return DANG_KHAM;
+    if (s == "DA_KHAM") return DA_KHAM;
+    if (s == "CHO_KHAM") return CHO_KHAM;
+    if (s == "1") return TAM_HOAN;
+    if (s == "2") return DANG_KHAM;
+    if (s == "3") return DA_KHAM;
+    return CHO_KHAM;
+}
+
 vector<Patient> loadPatientsRaw(const string& filename) {
     vector<Patient> patients;
     ifstream in(filename);
@@ -62,7 +73,7 @@ vector<Patient> loadPatientsRaw(const string& filename) {
         p.thoiDiemDangKy.ngay = stoi(ngayStr);
         p.thoiDiemDangKy.gio = stoi(gioStr);
         p.thoiDiemDangKy.phut = stoi(phutStr);
-        p.trangThai = static_cast<TrangThai>(stoi(trangThaiStr));
+        p.trangThai = parseTrangThai(trangThaiStr);
         p.isPriority = (stoi(isPriorityStr) != 0);
         p.heapIndex = -1;
 
