@@ -5,11 +5,12 @@
 #include <chrono>
 #include <iomanip>
 #include <cstdint>
+#include <fstream>
+#include <sstream>
 #include "../core/Models.h"
 #include "../core/HashTable.h"
 #include "../core/TriageQueue.h"
 #include "../core/AppointmentIndex.h"
-#include "../persistence/CsvStorage.h"
 
 using namespace std;
 using namespace chrono;
@@ -22,6 +23,54 @@ Date makeDate(int year, int month, int day) {
     d.thang = month;
     d.ngay = day;
     return d;
+}
+
+vector<Patient> loadPatientsRaw(const string& filename) {
+    vector<Patient> patients;
+    ifstream in(filename);
+    if (!in.is_open()) {
+        return patients;
+    }
+
+    string line;
+    getline(in, line); // Bo qua dong tieu de
+
+    while (getline(in, line)) {
+        if (line.empty()) continue;
+        stringstream ss(line);
+        string maBN, hoTen, mucDoStr, namStr, thangStr, ngayStr, gioStr, phutStr, trangThaiStr, isPriorityStr;
+
+        getline(ss, maBN, ',');
+        getline(ss, hoTen, ',');
+        getline(ss, mucDoStr, ',');
+        getline(ss, namStr, ',');
+        getline(ss, thangStr, ',');
+        getline(ss, ngayStr, ',');
+        getline(ss, gioStr, ',');
+        getline(ss, phutStr, ',');
+        getline(ss, trangThaiStr, ',');
+        getline(ss, isPriorityStr, ',');
+
+        if (maBN.empty()) continue;
+
+        Patient p;
+        p.maBN = maBN;
+        p.hoTen = hoTen;
+        p.mucDoKhanCap = stoi(mucDoStr);
+        p.thoiDiemDangKy.nam = stoi(namStr);
+        p.thoiDiemDangKy.thang = stoi(thangStr);
+        p.thoiDiemDangKy.ngay = stoi(ngayStr);
+        p.thoiDiemDangKy.gio = stoi(gioStr);
+        p.thoiDiemDangKy.phut = stoi(phutStr);
+        p.trangThai = static_cast<TrangThai>(stoi(trangThaiStr));
+        p.isPriority = (stoi(isPriorityStr) != 0);
+        p.heapIndex = -1;
+
+        patients.push_back(p);
+    }
+
+    in.close();
+    return patients;
 }
 
 Patient* linearFind(const vector<Patient>& patients, const string& id) {
@@ -56,7 +105,7 @@ vector<Patient*> linearRange(const vector<Patient>& patients, const Date& from, 
 template<typename Function>
 double averageTime(Function func) {
     double total = 0;
-    for (int i = 0;i < 10;i++) {
+    for (int i = 0; i < 10; i++) {
         auto start = steady_clock::now();
         func();
         auto finish = steady_clock::now();
@@ -70,7 +119,7 @@ void runBenchmark(const string& filename) {
     cout << "DATASET: " << filename << endl;
     cout << "========================================\n";
 
-    vector<Patient> patients = CsvStorage::loadFromCSV(filename);
+    vector<Patient> patients = loadPatientsRaw(filename);
 
     if (patients.empty()) {
         cout << "Khong doc duoc du lieu!\n";
@@ -84,7 +133,7 @@ void runBenchmark(const string& filename) {
     vector<string> queryIds;
     int queryCount = min(100, n);
 
-    for (int i = 0;i < queryCount;i++) {
+    for (int i = 0; i < queryCount; i++) {
         queryIds.push_back(patients[(i * n) / queryCount].maBN);
     }
 
@@ -129,14 +178,14 @@ void runBenchmark(const string& filename) {
     }
 
     double heapTime = averageTime([&]() {
-        for (int i = 0;i < queryCount;i++) {
+        for (int i = 0; i < queryCount; i++) {
             Patient* result = queue.peek();
             benchmarkSink = benchmarkSink + reinterpret_cast<uintptr_t>(result);
         }
         });
 
     double linearHeapTime = averageTime([&]() {
-        for (int i = 0;i < queryCount;i++) {
+        for (int i = 0; i < queryCount; i++) {
             Patient* result = linearHighest(patients, queue);
             benchmarkSink = benchmarkSink + reinterpret_cast<uintptr_t>(result);
         }
@@ -160,14 +209,14 @@ void runBenchmark(const string& filename) {
     Date to = makeDate(2026, 6, 7);
 
     double treeTime = averageTime([&]() {
-        for (int i = 0;i < 10;i++) {
+        for (int i = 0; i < 10; i++) {
             vector<Patient*> result = appointmentIndex.queryRange(from, to);
             benchmarkSink = benchmarkSink + result.size();
         }
         });
 
     double linearRangeTime = averageTime([&]() {
-        for (int i = 0;i < 10;i++) {
+        for (int i = 0; i < 10; i++) {
             vector<Patient*> result = linearRange(patients, from, to);
             benchmarkSink = benchmarkSink + result.size();
         }

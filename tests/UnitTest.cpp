@@ -104,7 +104,7 @@ void testRecentList() {
     check(recent.size() == 2, "Record 2 visited patients");
     recent.recordVisited(&p3);
     check(recent.size() == 2, "Capacity limit is maintained");
-    Patient* result[3] = { nullptr,nullptr,nullptr };
+    Patient* result[3] = { nullptr, nullptr, nullptr };
     int count = recent.getRecent(3, result, 3);
     check(count == 2, "Get recent patients");
     check(result[0] == &p3, "Newest patient is first");
@@ -117,18 +117,20 @@ void testRecentList() {
 
 void testClinicEngine() {
     cout << "\n===== CLINIC ENGINE =====\n";
-    Patient p1 = makePatient("BN001", "An", 3, makeDate(2026, 1, 1));
-    Patient p2 = makePatient("BN002", "Binh", 5, makeDate(2026, 1, 2));
-    Patient p3 = makePatient("BN003", "Cuong", 4, makeDate(2026, 1, 3), true);
     ClinicEngine clinic;
-    check(clinic.themHoSo(&p1), "Add patient 1");
-    check(clinic.themHoSo(&p2), "Add patient 2");
-    check(clinic.themHoSo(&p3), "Add patient 3");
-    check(!clinic.themHoSo(&p1), "Reject duplicate patient");
-    check(clinic.traCuuHoSo("BN001") == &p1, "Search patient");
+    check(clinic.dangKyKham("BN001", "An", 3, makeDate(2026, 1, 1)), "Add patient 1");
+    check(clinic.dangKyKham("BN002", "Binh", 5, makeDate(2026, 1, 2)), "Add patient 2");
+    check(clinic.dangKyKham("BN003", "Cuong", 4, makeDate(2026, 1, 3)), "Add patient 3");
+    check(!clinic.dangKyKham("BN001", "An", 3, makeDate(2026, 1, 1)), "Reject duplicate patient");
+
+    Patient* found = clinic.traCuuHoSo("BN001");
+    check(found != nullptr && found->maBN == "BN001", "Search patient");
     check(clinic.tonTaiHoSo("BN002"), "Check patient existence");
     check(clinic.soLichHen() == 3, "Appointment count");
-    check(clinic.xemBenhNhanUuTien() == &p3, "View highest priority patient");
+
+    Patient* highest = clinic.xemBenhNhanUuTien();
+    check(highest != nullptr && highest->maBN == "BN002", "View highest priority patient");
+
     check(clinic.capNhatMucDoKhanCap("BN001", 5), "Update urgency");
     check(clinic.tamHoanKham("BN001"), "Temporarily postpone examination");
     check(clinic.tiepTucKham("BN001"), "Resume examination");

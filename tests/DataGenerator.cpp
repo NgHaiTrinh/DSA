@@ -1,12 +1,11 @@
-
 #include "../core/Models.h"
-#include "../persistence/CsvStorage.h"
 #include <iostream>
 #include <vector>
 #include <random>
 #include <string>
 #include <iomanip>
 #include <sstream>
+#include <fstream>
 using namespace std;
 
 vector<Patient> generatePatients(int n) {
@@ -21,7 +20,7 @@ vector<Patient> generatePatients(int n) {
     uniform_int_distribution<int> uu_tien(0, 1);
     string ho[] = { "Nguyen","Tran","Le","Pham","Hoang","Vo","Dang","Bui" };
     string ten[] = { "An","Binh","Cuong","Dung","Giang","Hanh","Khanh","Linh","Minh","Nam" };
-    for (int i = 1;i <= n;i++) {
+    for (int i = 1; i <= n; i++) {
         Patient p;
         stringstream ma;
         ma << "BN" << setw(6) << setfill('0') << i;
@@ -41,11 +40,36 @@ vector<Patient> generatePatients(int n) {
     return patients;
 }
 
+void savePatientsToCSV(const string& filename, const vector<Patient>& patients) {
+    ofstream out(filename);
+    if (!out.is_open()) {
+        cerr << "Khong mo duoc file: " << filename << "\n";
+        return;
+    }
+
+    out << "maBN,hoTen,mucDoKhanCap,nam,thang,ngay,gio,phut,trangThai,isPriority\n";
+
+    for (const auto& p : patients) {
+        out << p.maBN << ","
+            << p.hoTen << ","
+            << p.mucDoKhanCap << ","
+            << p.thoiDiemDangKy.nam << ","
+            << p.thoiDiemDangKy.thang << ","
+            << p.thoiDiemDangKy.ngay << ","
+            << p.thoiDiemDangKy.gio << ","
+            << p.thoiDiemDangKy.phut << ","
+            << static_cast<int>(p.trangThai) << ","
+            << p.isPriority << "\n";
+    }
+    out.close();
+}
+
 int main() {
     vector<Patient> patients10k = generatePatients(10000);
     vector<Patient> patients100k = generatePatients(100000);
-    CsvStorage::saveToCSV("patients_10k.csv", patients10k);
-    CsvStorage::saveToCSV("patients_100k.csv", patients100k);
+    savePatientsToCSV("patients_10k.csv", patients10k);
+    savePatientsToCSV("patients_100k.csv", patients100k);
     cout << "Da tao xong 2 bo du lieu!\n";
     return 0;
 }
+
